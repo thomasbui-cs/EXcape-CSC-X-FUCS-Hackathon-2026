@@ -7,6 +7,7 @@ import {
   DEMO_HOME,
 } from '../src/lib/demoPhotos.js';
 import { routeAround } from '../src/lib/route.js';
+import { resetMapServices } from '../src/lib/mapServices.js';
 import { save, load, forgetEverything } from '../src/lib/store.js';
 
 const date = new Date('2026-01-01');
@@ -25,6 +26,18 @@ const usual = {
     [0, 0.01],
   ],
 };
+// What the Valhalla router sends back for a route of `minutes` along `usual.line`.
+const valhalla = (minutes) => ({
+  code: 'Ok',
+  routes: [
+    {
+      distance: usual.metres,
+      duration: minutes * 60,
+      geometry: { coordinates: usual.line.map(([lat, lon]) => [lon, lat]) },
+    },
+  ],
+});
+test.beforeEach(() => resetMapServices({ gapMs: 0 }));
 const from = { lat: 0, lon: 0 };
 const to = { lat: 0, lon: 0.01 };
 
@@ -92,21 +105,22 @@ test('route uses avoidance polygons and reports a successful detour', async (t) 
     return {
       ok: true,
       json: async () =>
-        payload.polygons.length ? { ...usual, minutes: 15 } : usual,
+        valhalla(payload.exclude_polygons.length ? 15 : usual.minutes),
     };
   });
   const route = await routeAround(from, to, [spot], {}, date, date);
   assert.equal(route.avoided.length, 1);
   assert.equal(route.partial, false);
-  assert.equal(requests[1].polygons.length, 1);
+  assert.equal(requests[1].exclude_polygons.length, 1);
 });
 
 test('unavailable avoidance is reported as partial, not a clear walk', async (t) => {
   t.mock.method(globalThis, 'fetch', async (_url, init) => {
-    const avoid = JSON.parse(init.body).polygons.length;
+    const avoid = JSON.parse(init.body).exclude_polygons.length;
     return {
       ok: !avoid,
-      json: async () => (avoid ? { message: 'No route' } : usual),
+      json: async () =>
+        avoid ? { error: 'No route' } : valhalla(usual.minutes),
     };
   });
   const route = await routeAround(from, to, [spot], {}, date, date);
@@ -117,11 +131,11 @@ test('unavailable avoidance is reported as partial, not a clear walk', async (t)
 test('aborted avoidance does not silently return the ordinary route', async (t) => {
   const controller = new globalThis.AbortController();
   t.mock.method(globalThis, 'fetch', async (_url, init) => {
-    if (JSON.parse(init.body).polygons.length) {
+    if (JSON.parse(init.body).exclude_polygons.length) {
       controller.abort();
       throw new Error('aborted');
     }
-    return { ok: true, json: async () => usual };
+    return { ok: true, json: async () => valhalla(usual.minutes) };
   });
   await assert.rejects(
     routeAround(from, to, [spot], {}, date, date, controller.signal),
@@ -136,11 +150,11 @@ test('ready places stay out of route avoidance when previewing earlier dates', a
   const requests = [];
   t.mock.method(globalThis, 'fetch', async (_url, init) => {
     requests.push(JSON.parse(init.body));
-    return { ok: true, json: async () => usual };
+    return { ok: true, json: async () => valhalla(usual.minutes) };
   });
   const result = await routeAround(from, to, [readySpot], states, date, date);
   assert.equal(requests.length, 1);
-  assert.deepEqual(requests[0].polygons, []);
+  assert.deepEqual(requests[0].exclude_polygons, []);
   assert.deepEqual(result.avoided, []);
   assert.equal(result.partial, false);
 });

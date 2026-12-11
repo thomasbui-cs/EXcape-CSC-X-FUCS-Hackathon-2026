@@ -21,13 +21,13 @@ When users enter a starting point and a destination, EXcape can suggest a route 
 
 
 ## How we built it
-EXcape has two main pieces: a **React + Vite + Tailwind CSS frontend** and a **NestJS backend**, packaged together with Docker Compose so the whole project runs consistently across machines.
+EXcape is a **React + Vite + Tailwind CSS** app that runs entirely in the browser. There is no backend server.
 
-The frontend handles the user experience and interactive map, using **Leaflet** to display memory heat zones, markers, pop-ups and routes. The backend, built with **NestJS**, handles place searches and walking-route requests, keeping that logic separate from the interface.
+The interactive map uses **Leaflet** to display memory heat zones, markers, pop-ups and routes. Place searches go straight from the browser to **Nominatim**, OpenStreetMap's geocoder, and walking routes come from the **Valhalla** router, which can route around the memory zones. Requests to these free public services are queued about one per second and cached, so the app stays within their usage limits.
 
-To make deployment less painful, we containerised both sides with **Docker**. Configuration is managed through environment settings, including the routing-service key and the public backend address used by the browser.
+Going serverless keeps deployment simple: the whole app is a static site that any static host can serve, and a **Docker** setup is included for running it anywhere. It also fits the privacy promise. With no server of our own, the photos and their metadata stay on the device. The only things sent out are search text and route requests (start, destination and the areas to avoid) to the public map services.
 
-In other words, the frontend handles the heartbreak, the backend handles the directions, and Docker makes sure they agree on where everything lives.
+In other words, the browser handles both the heartbreak and the directions, and your photos never need to touch a server.
 
 
 ## Challenges we ran into
@@ -60,19 +60,12 @@ Our goal is simple: **not to shrink someone’s world, but to help them feel com
 
 ## Tech stack
 
-- **Frontend:** React, Vite, Tailwind CSS, Leaflet maps.
-- **Backend:** NestJS and TypeScript.
-- **APIs:** OpenRouteService or Valhalla for routing; Nominatim for place search.
+- **Frontend:** React, Vite, Tailwind CSS, Leaflet maps. Runs entirely in the browser; there is no backend.
+- **APIs:** Valhalla for walking routes; Nominatim for place search. Both are called directly from the browser (`frontend/src/lib/mapServices.js`), with requests queued about one per second and cached.
 
 ## Run locally
 
-Use Node.js 24. Run each service in a separate terminal:
-
-```bash
-cd backend
-npm ci
-npm run start:dev
-```
+Use Node.js 24:
 
 ```bash
 cd frontend
@@ -80,7 +73,7 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:5173. The backend runs on port 3000. Routing works without an API key through Valhalla; optionally set `ORS_API_KEY` in `backend/.env`.
+Open http://localhost:5173. No API key is needed. To use your own Valhalla server instead of the free public demo, set `VITE_VALHALLA_URL` in `frontend/.env`.
 
 ## Deploy with Docker
 
@@ -88,14 +81,11 @@ From the repository root:
 
 ```bash
 cp .env.example .env
-```
-
-Set `ORS_API_KEY` and `VITE_API_URL` in `.env`, then run:
-
-```bash
 docker compose up -d --build
 ```
 
-The current Compose configuration requires an ORS API key. For public deployment, set `VITE_API_URL` to the public backend URL and configure HTTPS through a reverse proxy. Rebuild after changing `VITE_API_URL` because it is embedded in the frontend build.
+Optionally set `VITE_VALHALLA_URL` in `.env` first. Rebuild after changing it because it is embedded in the frontend build.
+
+Because the app is a static site, it can also be deployed to any static host (Netlify, Vercel, GitHub Pages): build command `npm run build`, base directory `frontend`, publish directory `frontend/dist`.
 
 The included frontend container uses Vite preview for demos. For production, serve `frontend/dist` through a static web server or static hosting.

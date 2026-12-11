@@ -67,7 +67,7 @@ function MapView({
  * @param {object[]} spots - [{ id, lat, lon, name?, n, heat, status }], status one of
  *   'hot' | 'cooling' | 'cooled' | 'reclaimed' (see build spec section 06).
  * @param {object[]} safePlaces - [{ name, lat, lon, radiusM }], safePlaces[0] is home.
- * @param {{usual, heatbreak, avoided}|null} route - from POST /api/route, called twice
+ * @param {{usual, heatbreak, avoided}|null} route - from routeAround() (two Valhalla route requests)
  *   (once with no polygons, once avoiding warm spots) — see build spec section 07.
  * @param {(spot: object) => void} onSelectSpot
  * @param {boolean} marking - when true, the map is in "tap to mark a safe place" mode

@@ -1,21 +1,9 @@
 services:
-  backend:
-    build:
-      context: ./backend
-    ports:
-      - "3000:3000"
-    environment:
-      PORT: 3000
-      ORS_API_KEY: ${ORS_API_KEY:?set ORS_API_KEY in .env}
-    restart: unless-stopped
-
   frontend:
     build:
       context: ./frontend
       args:
-        VITE_API_URL: ${VITE_API_URL:-http://localhost:3000}
+        VITE_VALHALLA_URL: ${VITE_VALHALLA_URL:-https://valhalla1.openstreetmap.de/route}
     ports:
       - "5173:5173"
-    depends_on:
-      - backend
     restart: unless-stopped

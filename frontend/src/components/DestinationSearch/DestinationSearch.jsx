@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { searchPlaces } from '../../lib/mapServices';
 
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
 const MIN_QUERY_LENGTH = 3;
 
 function usePlaceSearch(onSelect) {
@@ -29,16 +29,7 @@ function usePlaceSearch(onSelect) {
     requestRef.current = controller;
     setLoading(true);
     try {
-      const res = await fetch(
-        `${API_URL}/api/places?q=${encodeURIComponent(trimmed)}`,
-        { signal: controller.signal }
-      );
-      if (!res.ok) {
-        throw new Error(
-          'Search unavailable. Retry or place a pin on the map.'
-        );
-      }
-      const places = await res.json();
+      const places = await searchPlaces(trimmed, controller.signal);
       if (requestRef.current !== controller) return;
       setResults(places);
       if (!places.length) {
