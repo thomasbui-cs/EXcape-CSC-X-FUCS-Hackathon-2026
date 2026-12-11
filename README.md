@@ -86,6 +86,10 @@ docker compose up -d --build
 
 Optionally set `VITE_VALHALLA_URL` in `.env` first. Rebuild after changing it because it is embedded in the frontend build.
 
-Because the app is a static site, it can also be deployed to any static host (Netlify, Vercel, GitHub Pages): build command `npm run build`, base directory `frontend`, publish directory `frontend/dist`.
+Because the app is a static site, it can also be deployed to any static host (Netlify, Vercel): build command `npm run build`, base directory `frontend`, publish directory `frontend/dist`.
+
+## Deploy to GitHub Pages
+
+`.github/workflows/deploy-pages.yml` builds and publishes the site on every push to `main`. One-time setup: in the repository's **Settings → Pages**, set **Source** to **GitHub Actions**. The site is then served at `https://<user>.github.io/<repo-name>/`.
 
 The included frontend container uses Vite preview for demos. For production, serve `frontend/dist` through a static web server or static hosting.
