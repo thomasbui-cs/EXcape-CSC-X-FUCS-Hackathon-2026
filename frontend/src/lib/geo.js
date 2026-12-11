@@ -1,4 +1,4 @@
-// Distances in metres, and GeoJSON circles for "avoid this area" polygons sent to /api/route.
+// Distances in metres, and GeoJSON circles for "avoid this area" polygons sent to the walking router.
 const EARTH = 6371000;
 const rad = (d) => (d * Math.PI) / 180;
 
